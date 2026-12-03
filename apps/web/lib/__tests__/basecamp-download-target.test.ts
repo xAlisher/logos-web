@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { EXTERNAL_URLS } from '@/constants/routes'
-import { resolveBasecampDownloadTarget } from '@/lib/basecamp-download-target'
-import basecampRelease from '../data/basecamp-release.snapshot.json' with { type: 'json' }
-
-const releases = 'https://github.com/logos-co/logos-basecamp/releases'
+import {
+  basecampDownloadKeyForUrl,
+  detectBasecampClient,
+  resolveBasecampDownloadKey,
+  resolveBasecampDownloadTarget,
+} from '@/lib/basecamp-download-target'
 
 describe('resolveBasecampDownloadTarget', () => {
   it('selects the x86_64 AppImage for x86_64 Linux', () => {
@@ -28,7 +30,7 @@ describe('resolveBasecampDownloadTarget', () => {
     ).toBe(EXTERNAL_URLS.basecampLinuxArm64Download)
   })
 
-  it('selects the Apple silicon install link when high-entropy data matches', () => {
+  it('selects the Apple silicon archive when high-entropy data matches', () => {
     expect(
       resolveBasecampDownloadTarget({
         architecture: 'arm',
@@ -37,58 +39,17 @@ describe('resolveBasecampDownloadTarget', () => {
         preferredPlatform: 'macos',
         userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
       })
-    ).toBe(EXTERNAL_URLS.basecampMacArm64Install)
+    ).toBe(EXTERNAL_URLS.basecampMacArm64Download)
   })
 
-  it.each([
-    {
-      tag: '0.4.0+build.1',
-      asset: 'logos-basecamp-aarch64-unsigned.app.tar.gz',
-      expected: 'tag/0.4.0%2Bbuild.1#download:~:text=Download',
-    },
-    {
-      tag: '0.5.0',
-      asset: 'logos-basecamp-aarch64.dmg',
-      expected: 'download/0.5.0/logos-basecamp-aarch64.dmg',
-    },
-  ])(
-    'routes Apple silicon correctly for $asset',
-    async ({ tag, asset, expected }) => {
-      vi.resetModules()
-      vi.doMock('../data/basecamp-release.snapshot.json', () => ({
-        default: {
-          tag,
-          downloads: {
-            ...basecampRelease.downloads,
-            macArm64: `${releases}/download/${encodeURIComponent(tag)}/${asset}`,
-          },
-        },
-      }))
-
-      try {
-        const { resolveBasecampDownloadTarget } =
-          await import('@/lib/basecamp-download-target')
-        expect(
-          resolveBasecampDownloadTarget({
-            platform: 'macOS',
-            architecture: 'arm64',
-          })
-        ).toBe(`${releases}/${expected}`)
-      } finally {
-        vi.doUnmock('../data/basecamp-release.snapshot.json')
-        vi.resetModules()
-      }
-    }
-  )
-
-  it('uses the release page for Intel macOS because no Intel build exists', () => {
+  it('offers the Apple silicon archive to Macs that report Intel, as Safari and Firefox do', () => {
     expect(
       resolveBasecampDownloadTarget({
         platform: 'MacIntel',
         preferredPlatform: 'macos',
         userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
       })
-    ).toBe(EXTERNAL_URLS.basecampRelease)
+    ).toBe(EXTERNAL_URLS.basecampMacArm64Download)
   })
 
   it('selects the Windows x86_64 installer', () => {
@@ -152,7 +113,7 @@ describe('resolveBasecampDownloadTarget', () => {
     ).toBe(EXTERNAL_URLS.basecampLinuxX64Download)
   })
 
-  it('uses the Apple silicon install link for blockchain users', () => {
+  it('uses the Apple silicon archive for blockchain users', () => {
     expect(
       resolveBasecampDownloadTarget({
         platform: 'macOS',
@@ -160,10 +121,10 @@ describe('resolveBasecampDownloadTarget', () => {
         bitness: '64',
         purpose: 'blockchain',
       })
-    ).toBe(EXTERNAL_URLS.basecampMacArm64Install)
+    ).toBe(EXTERNAL_URLS.basecampMacArm64Download)
   })
 
-  it('uses the release page when the selected OS differs from the current OS', () => {
+  it("gives a link for another OS that OS's usual file", () => {
     expect(
       resolveBasecampDownloadTarget({
         architecture: 'x86',
@@ -172,7 +133,7 @@ describe('resolveBasecampDownloadTarget', () => {
         preferredPlatform: 'linux',
         userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
       })
-    ).toBe(EXTERNAL_URLS.basecampRelease)
+    ).toBe(EXTERNAL_URLS.basecampLinuxX64Download)
   })
 
   it('uses the release page when the platform or architecture is unknown', () => {
@@ -205,4 +166,45 @@ describe('resolveBasecampDownloadTarget', () => {
       )
     }
   )
+})
+
+describe('detectBasecampClient', () => {
+  it('flags phones and tablets, including iPads that report a Mac', () => {
+    expect(
+      detectBasecampClient({
+        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)',
+      })
+    ).toEqual({ platform: 'unknown', architecture: 'unknown', mobile: true })
+    expect(
+      detectBasecampClient({ platform: 'MacIntel', maxTouchPoints: 5 }).mobile
+    ).toBe(true)
+    expect(
+      detectBasecampClient({ platform: 'Linux', mobile: true }).mobile
+    ).toBe(true)
+    expect(
+      detectBasecampClient({ platform: 'MacIntel', maxTouchPoints: 0 })
+    ).toEqual({ platform: 'macos', architecture: 'x86_64', mobile: false })
+  })
+})
+
+describe('Basecamp download files', () => {
+  it('matches a file only to the exact OS and architecture it was built for', () => {
+    expect(resolveBasecampDownloadKey('linux', 'x86_64')).toBe('linuxX64')
+    expect(resolveBasecampDownloadKey('linux', 'arm64')).toBe('linuxArm64')
+    expect(resolveBasecampDownloadKey('macos', 'arm64')).toBe('macArm64')
+    expect(resolveBasecampDownloadKey('windows', 'x86_64')).toBe('windowsX64')
+    expect(resolveBasecampDownloadKey('macos', 'x86_64')).toBeNull()
+    expect(resolveBasecampDownloadKey('windows', 'arm64')).toBeNull()
+    expect(resolveBasecampDownloadKey('unknown', 'x86_64')).toBeNull()
+  })
+
+  it('knows which file a download link points at', () => {
+    expect(
+      basecampDownloadKeyForUrl(EXTERNAL_URLS.basecampLinuxArm64Download)
+    ).toBe('linuxArm64')
+    expect(
+      basecampDownloadKeyForUrl(EXTERNAL_URLS.basecampWindowsX64Download)
+    ).toBe('windowsX64')
+    expect(basecampDownloadKeyForUrl(EXTERNAL_URLS.basecampRelease)).toBeNull()
+  })
 })

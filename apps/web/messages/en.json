@@ -356,5 +356,67 @@
     "downloadImposed": "Download A3 print layout",
     "imposedNote": "This file is already arranged for A3 booklet printing. Print at actual size, on both sides, flipping on the short edge. Do not select booklet mode again. Print one copy first to check the page order and orientation.",
     "insideCover": "Inside cover"
+  },
+  "basecampDownload": {
+    "hero": {
+      "downloadFor": "Download for {os}",
+      "version": "Version {version}",
+      "releaseNotes": "Release notes",
+      "otherPlatforms": "Other platforms",
+      "desktopOnly": "Basecamp runs on desktop (Linux, macOS, Windows).",
+      "copyLink": "Copy link",
+      "copied": "Link copied"
+    },
+    "os": {
+      "linux": "Linux",
+      "macos": "macOS",
+      "windows": "Windows"
+    },
+    "eyebrow": "Logos Basecamp {version}",
+    "startedHeading": "Your download should begin automatically.",
+    "startedRetry": "Didn't work? <retry>Try downloading again</retry>.",
+    "mobileBody": "Open this page on your computer to download it, or send yourself the link.",
+    "file": {
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyLabel": "Copy {what}",
+      "verify": "How to verify",
+      "verifyLinux": "Download <sums>SHA256SUMS.txt</sums> to the same folder, then run this. It prints the file name followed by OK.",
+      "verifyMacos": "Run this in Terminal and check that it prints the SHA-256 above.",
+      "verifyWindows": "Run this in PowerShell and check that Hash matches the SHA-256 above, ignoring letter case."
+    },
+    "steps": {
+      "heading": "Next steps",
+      "linux": {
+        "appHeading": "Make it an app",
+        "appIntro": "Move Basecamp out of Downloads, make it executable and start it:",
+        "appNext": "Next time, open Logos Basecamp from your applications menu.",
+        "requirements": "Needs glibc 2.39 or later (Ubuntu 24.04 or newer) and FUSE 3.",
+        "scriptHeading": "Prefer one command?",
+        "scriptIntro": "The install script downloads and checks Basecamp, adds it to your applications menu and starts it. It doesn't need sudo, and running it again updates Basecamp.",
+        "scriptCurl": "No wget? Use curl:",
+        "viewScript": "View the script"
+      },
+      "macos": {
+        "chip": "For Macs with Apple silicon (M1 or newer). There is no Intel build yet.",
+        "unpack": "Double-click the download to unpack it, then drag LogosBasecamp.app into Applications.",
+        "terminal": "Open Terminal and run:",
+        "unsignedWhy": "This build isn't signed by Apple yet, so macOS says it is damaged. It isn't: the command clears the download flag so macOS lets it open. Only run it on a file whose SHA-256 matched.",
+        "open": "Open Logos Basecamp from Applications.",
+        "next": "Next time, open Logos Basecamp from Launchpad or the Dock."
+      },
+      "windows": {
+        "run": "Open the installer you downloaded and follow its steps.",
+        "smartScreen": "If Windows says it protected your PC, choose More info, then Run anyway. The installer isn't signed yet.",
+        "next": "Open Logos Basecamp from the Start menu.",
+        "wsl": "Most Basecamp apps need WSL2 on Windows for now. <guide>See the Windows section of the install guide</guide>."
+      }
+    },
+    "whatsNew": {
+      "heading": "What's new in {version}",
+      "notes": "Full release notes",
+      "guide": "Install guide"
+    },
+    "close": "Close"
   }
 }

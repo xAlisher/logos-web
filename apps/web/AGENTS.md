@@ -23,8 +23,9 @@ Build through turbo, never `pnpm --filter web build`: `@acid-info/logos-ui` must
 
 ## Rules
 
-- Every build refreshes the four Basecamp download URLs from the latest full GitHub release. Reject drafts, prereleases and RC tags, fail the build rather than reuse a stale snapshot, and keep the web build task uncached in `apps/web/turbo.json`.
+- Every build refreshes the four Basecamp download URLs and their SHA-256 sums from the latest full GitHub release. Reject drafts, prereleases and RC tags, fail the build rather than reuse a stale snapshot, and keep the web build task uncached in `apps/web/turbo.json`.
 - Unknown or unsupported clients fall back to `EXTERNAL_URLS.basecampRelease`. A content-level `external` flag must never bypass the resolver.
+- A click on any link to a Basecamp release file opens the download dialog mounted in `app/[locale]/layout.tsx`; it matches the exact snapshot URLs.
 - Don't move the four download URLs to `releases/latest/download/` until the Basecamp release workflow is live and all four assets are verified on the latest full release. Until then those URLs return 404, PR previews included.
 - Build the broadcast calendars from the reviewed snapshot. Keep calendar captures separate from builds and pass snapshot events from server pages.
 - Route build-time blog CMS and Active Circles fetch failures through `lib/content-fetch-fallback.ts`. The global outage switch covers both sources. `ALLOW_ACTIVE_CIRCLES_FETCH_FAILURE=1` permits fallback for circles alone.

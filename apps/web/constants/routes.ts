@@ -12,9 +12,6 @@
 import basecampRelease from '../lib/data/basecamp-release.snapshot.json' with { type: 'json' }
 
 const BASECAMP_RELEASES = 'https://github.com/logos-co/logos-basecamp/releases'
-// GitHub release notes can render headings without anchor IDs.
-const BASECAMP_DOWNLOAD_SECTION = '#download:~:text=Download'
-const basecampMacArm64Download = basecampRelease.downloads.macArm64
 
 // ---------------------------------------------------------------------------
 // Internal routes — pages in apps/web
@@ -148,6 +145,7 @@ export const EXTERNAL_URLS = {
   forumMeetups: 'https://forum.logos.co/c/meetups/6',
   docs: 'https://docs.logos.co/',
   nodeOperatorGuide: 'https://docs.logos.co/run-a-node',
+  basecampInstallGuide: 'https://docs.logos.co/basecamp/install-logos-basecamp',
   basecampWindowsBlockchainGuide:
     'https://docs.logos.co/basecamp/install-logos-basecamp#apps-available-on-windows',
   communityIdeas: 'https://github.com/logos-co/ideas',
@@ -160,14 +158,10 @@ export const EXTERNAL_URLS = {
   logosGenealogyArticle: '/media/article/a-genealogy-of-logos',
   lambdaPrizes: 'https://github.com/logos-co/lambda-prize/tree/master/prizes',
   basecampRelease: `${BASECAMP_RELEASES}/latest`,
+  basecampReleaseNotes: basecampRelease.notesUrl,
   basecampLinuxArm64Download: basecampRelease.downloads.linuxArm64,
   basecampLinuxX64Download: basecampRelease.downloads.linuxX64,
-  basecampMacArm64Download,
-  basecampMacArm64Install: basecampMacArm64Download.endsWith(
-    '-unsigned.app.tar.gz'
-  )
-    ? `${BASECAMP_RELEASES}/tag/${encodeURIComponent(basecampRelease.tag)}${BASECAMP_DOWNLOAD_SECTION}`
-    : basecampMacArm64Download,
+  basecampMacArm64Download: basecampRelease.downloads.macArm64,
   basecampWindowsX64Download: basecampRelease.downloads.windowsX64,
 
   // Research

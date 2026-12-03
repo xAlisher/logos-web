@@ -5,7 +5,12 @@ import { motion, useScroll, useTransform } from 'motion/react'
 
 import type { HeroSection } from '@repo/content/schemas'
 
+import {
+  BasecampDownloadCta,
+  BasecampReleaseLine,
+} from '@/components/sections/basecamp/_sections/basecamp-download-cta'
 import { Button } from '@/components/ui'
+import { isBasecampInstallCta } from '@/lib/basecamp-release-links'
 
 interface HeroSectionViewProps {
   data: HeroSection
@@ -42,6 +47,9 @@ interface HeroSectionViewProps {
  */
 const MOBILE_CENTRING_BOX = 'h-[100svh] max-h-[700px] min-h-[560px]'
 
+const PRIMARY_CTA_CLASS =
+  'cursor-pointer bg-brand-off-white text-brand-dark-green transition-all hover:bg-transparent hover:text-brand-off-white'
+
 const defaultBackground = (
   <video
     autoPlay
@@ -77,6 +85,10 @@ export default function HeroSectionView({
   const [primaryCta, secondaryCta] = data.ctas ?? []
   const [primaryEventName, secondaryEventName] = ctaEventNames ?? []
   const isMobileCentred = mobileContentLayout === 'centred'
+  // A Basecamp install CTA downloads for the visitor's OS.
+  const isBasecampDownload = primaryCta
+    ? isBasecampInstallCta(primaryCta)
+    : false
 
   const headline = (
     <motion.h1
@@ -118,11 +130,17 @@ export default function HeroSectionView({
         </p>
       ) : null}
       <div className="flex flex-col items-center gap-2 lg:flex-row">
-        {primaryCta ? (
+        {primaryCta && isBasecampDownload ? (
+          <BasecampDownloadCta
+            cta={primaryCta}
+            eventName={primaryEventName}
+            className={PRIMARY_CTA_CLASS}
+          />
+        ) : primaryCta ? (
           <Button
             href={primaryCta.href}
             data-umami-event-name={primaryEventName}
-            className="cursor-pointer bg-brand-off-white text-brand-dark-green transition-all hover:bg-transparent hover:text-brand-off-white"
+            className={PRIMARY_CTA_CLASS}
           >
             {primaryCta.label}
           </Button>
@@ -138,6 +156,9 @@ export default function HeroSectionView({
           </Button>
         ) : null}
       </div>
+      {isBasecampDownload ? (
+        <BasecampReleaseLine className="text-mono-s -mt-3 text-brand-off-white/80" />
+      ) : null}
     </motion.div>
   )
 
