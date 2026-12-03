@@ -1,11 +1,13 @@
 # Architecture
 
-How `apps/api` handles a funnel submission: the order its checks
-run in, the Notion and n8n writers, CORS and the env vars behind them. The forms
-and the Notion schema are in [docs/funnel/README.md](../../../docs/funnel/README.md);
-this page stops at the endpoint. The app is a Next.js 16 route handler with no
-pages and no database, and the dev server listens on port 3003. It needs Node 24
-and pnpm 11.1, like the rest of the repo.
+How `apps/api` handles its two public routes: the funnel submission at
+`POST /api/public/afform-submit`, with the order its checks run in, the Notion
+and n8n writers, CORS and the env vars behind them, and the
+[Node Programme signup](#node-programme-signup). The forms and the Notion schema
+are in [docs/funnel/README.md](../../../docs/funnel/README.md); this page stops
+at the endpoints. The app is a Next.js 16 route handler with no pages and no
+database, and the dev server listens on port 3003. It needs Node 24 and pnpm
+11.1, like the rest of the repo.
 
 ## Layout
 
@@ -15,8 +17,13 @@ apps/api/
 │   ├── app/api/public/afform-submit/
 │   │   ├── route.ts              # validation, captcha, calls the writers
 │   │   └── __tests__/route.test.ts
+│   ├── app/api/public/node-programme-signup/
+│   │   ├── route.ts              # origin, email, captcha, Ghost subscribe
+│   │   └── __tests__/route.test.ts
 │   ├── lib/
+│   │   ├── hcaptcha.ts             # site keys, token verification, client IP
 │   │   ├── intake-submit-flags.ts  # FUNNEL_INTAKE_NOTION_DISABLED
+│   │   ├── node-programme-newsletter.ts  # Ghost member lookup, create, update
 │   │   ├── public-cors.ts          # allowed origins for /api/public/*
 │   │   ├── notion/                 # property builder, page POST, template blocks
 │   │   └── n8n/                    # steward payload and webhook POST
@@ -28,7 +35,7 @@ apps/api/
 
 ## Request handling
 
-`POST /api/public/afform-submit` is the only handler. In order:
+`POST /api/public/afform-submit` handles the funnel forms. In order:
 
 1. Parse the JSON body, reject one that is not an object, and reject a
    `formName` that is not `afformActivistBuilder`,
@@ -104,19 +111,33 @@ disallowed origin gets no `Access-Control-Allow-Origin` at all, because
 
 [`apps/api/.env.example`](../.env.example) holds the same list with comments.
 
-| Variable                           | Purpose                                                             |
-| ---------------------------------- | ------------------------------------------------------------------- |
-| `HCAPTCHA_SECRET`                  | Secret used to verify tokens; required in deployments               |
-| `HCAPTCHA_SITEKEYS`                | Accepted site keys, comma separated; defaults to the production key |
-| `NOTION_API_TOKEN`, `NOTION_DB_ID` | Notion intake target                                                |
-| `NOTION_DATA_SOURCE_ID`            | Pins writes when the database holds multiple data sources           |
-| `FUNNEL_INTAKE_NOTION_DISABLED`    | Skip the Notion write                                               |
-| `N8N_STEWARD_WEBHOOK_TOKEN`        | `X-Webhook-Token` for the steward webhook; unset = forward skipped  |
-| `CORS_ALLOWED_ORIGINS`             | Extra comma-separated origins for `/api/public/*`                   |
+| Variable                           | Purpose                                                               |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| `HCAPTCHA_SECRET`                  | Secret used to verify tokens on both routes; required in deployments  |
+| `HCAPTCHA_SITEKEYS`                | Accepted site keys, comma separated; defaults to the production key   |
+| `LOGOS_ADMIN_API_KEY`              | Ghost integration key for the Node Programme signup; server-only      |
+| `NOTION_API_TOKEN`, `NOTION_DB_ID` | Notion intake target                                                  |
+| `NOTION_DATA_SOURCE_ID`            | Pins writes when the database holds multiple data sources             |
+| `FUNNEL_INTAKE_NOTION_DISABLED`    | Skip the Notion write                                                 |
+| `N8N_STEWARD_WEBHOOK_TOKEN`        | `X-Webhook-Token` for the steward webhook; unset = forward skipped    |
+| `CORS_ALLOWED_ORIGINS`             | Extra comma-separated origins for `/api/public/*`                     |
 
 ## Node Programme signup
 
-[`POST /api/public/node-programme-signup`](../src/app/api/public/node-programme-signup/route.ts) verifies hCaptcha and subscribes the given email to the Node Programme Sign-ups newsletter in Ghost. Set `LOGOS_ADMIN_API_KEY` as a server-only Secret on `logos-web-api`. Reuse its `HCAPTCHA_SECRET` and `HCAPTCHA_SITEKEYS` settings. Add the exact web preview origin to `CORS_ALLOWED_ORIGINS` on the matching API preview branch. The configured site origins can call the endpoint without a CORS override.
+[`POST /api/public/node-programme-signup`](../src/app/api/public/node-programme-signup/route.ts) verifies hCaptcha and subscribes the given email to the Node Programme Sign-ups newsletter in Ghost. Set `LOGOS_ADMIN_API_KEY` as a server-only Secret on `logos-web-api`, never on the web project. Reuse its `HCAPTCHA_SECRET` and `HCAPTCHA_SITEKEYS` settings. Add the exact web preview origin to `CORS_ALLOWED_ORIGINS` on the matching API preview branch. The configured site origins can call the endpoint without a CORS override.
+
+The handler runs its checks in this order:
+
+1. Reject an origin that `isNodeProgrammeOriginAllowed` in `src/lib/public-cors.ts` does not accept with a `403`, before any outbound call. It accepts the site origins and anything in `CORS_ALLOWED_ORIGINS`, but not the localhost and `logos-co-web*.vercel.app` patterns the funnel route accepts outside production.
+2. Reject a body that is not a JSON object, and an `email` that is longer than 254 characters or not plausible, with a `400`.
+3. Answer `503` when `LOGOS_ADMIN_API_KEY` or `HCAPTCHA_SECRET` is missing or blank. Unlike the funnel route, local development cannot skip the captcha by leaving the secret out.
+4. Require string `captchaToken` and `captchaSitekey` fields, with the site key listed in `HCAPTCHA_SITEKEYS`, and verify the token once through `src/lib/hcaptcha.ts`. Any failure is a `403`.
+5. Subscribe the email in Ghost and answer `200` with `{ "success": true }`. A Ghost failure is answered with a `502`.
+
+`subscribeToNodeProgramme` in `src/lib/node-programme-newsletter.ts` calls the Ghost Admin members API at `https://news.logos.co/ghost/api/admin/members/`. It signs a short-lived JWT from `LOGOS_ADMIN_API_KEY`, which must have the form `<id>:<64 hex characters>`, and every request times out after eight seconds. It looks the member up by email first:
+
+- A new address gets a member with only the Node Programme newsletter and the note `Source: Node programme`. If the create returns `422`, it looks the member up again, since another submission may have created the address since the first lookup, and updates the member it finds. When that second lookup finds nobody, the signup fails.
+- An existing member keeps its other newsletters: the update adds the Node Programme newsletter and appends the source note when either is missing, and skips the update when both are already there.
 
 ## Checks
 
@@ -126,6 +147,8 @@ disallowed origin gets no `Access-Control-Allow-Origin` at all, because
 
 ESLint comes from `@repo/config/eslint/next` and TypeScript from the shared base
 in `packages/config/typescript`, the same as `apps/web`. Vitest runs in a node
-environment and mocks the outbound side: `fetch` in the lib tests and the two
-writers in the route test. The suites cover request handling, the Notion
-property mapping, the n8n payload, the env flag and the CORS allowlist.
+environment and mocks the outbound side: `fetch` in the lib tests and the
+Node Programme route test, and the two writers in the funnel route test. The
+suites cover request handling, the Notion property mapping, the n8n payload,
+the env flag, the CORS allowlist and the Node Programme signup's origin check,
+captcha check and Ghost create and update calls.

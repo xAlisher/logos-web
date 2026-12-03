@@ -16,14 +16,19 @@ and the content PR workflow in
 Write and publish the article in Strapi at <https://cms-press.logos.co/admin> first. Payload only
 builds the site, so an article that is still a draft there will not appear anywhere.
 
-The CMS uses the provider in
-[`provider.ts`](../src/services/site-publish/provider.ts). Both modes use the dashboard's
-**Staging** and **Live** cards. **Publish live** always opens a confirmation dialog.
+The CMS uses the provider set by `SITE_PUBLISH_PROVIDER` in
+[`provider.ts`](../src/services/site-publish/provider.ts), currently `vercel`. Both modes use the
+dashboard's **Staging** and **Live** cards. **Publish live** always opens a confirmation dialog,
+and nothing starts until you confirm. Both buttons stay disabled while a site build is queued or
+running.
 
 In Vercel mode, **Build staging** requests a new `develop` deployment. **View staging** opens
 the Vercel branch preview. Confirming **Publish live** requests a new `master` deployment for
-logos.co. Staging is optional. The dashboard follows the GitHub Actions run. The run verifies
-that the target serves a newer Vercel build. Use Vercel to inspect individual deployment logs.
+logos.co. Staging is optional: you can publish live even when no staging build has run or the
+latest one failed. The live confirmation says that logos.co will be rebuilt with the latest
+published media and does not name a staging build. The dashboard follows the GitHub Actions run.
+The run verifies that the target serves a newer Vercel build. Use Vercel to inspect individual
+deployment logs.
 
 In infrastructure mode, **Build staging** captures the published media once, builds from
 `develop` and fast-forwards `deploy-develop`. **View staging** opens dev.logos.co. The live
@@ -44,9 +49,11 @@ media and calendar snapshots. **View live** opens logos.co.
    build and verify that Vercel rebuilds `develop`. The CMS uses the existing
    GitHub App and needs no new runtime configuration or database migration.
 
-When infrastructure is available again, restore the domain routing and switch the provider
-in code to `infra`. The infrastructure workflow and its existing credentials remain available.
-Build a fresh staging snapshot before publishing live in infrastructure mode.
+When infrastructure is available again, restore the domain routing and set
+`SITE_PUBLISH_PROVIDER` in `provider.ts` to `infra`. The workflow reads the same file, so merge
+the change to `develop` and deploy the updated CMS together: the workflow rejects a request when
+the CMS and workflow providers differ. The infrastructure workflow and its existing credentials
+remain available. Build a fresh staging snapshot before publishing live in infrastructure mode.
 
 ## Merging content edits before a build
 
