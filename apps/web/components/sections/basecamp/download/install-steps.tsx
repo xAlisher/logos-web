@@ -40,7 +40,7 @@ const verifyLink = (chunks: ReactNode) => (
   <button
     type="button"
     onClick={openVerify}
-    className="cursor-pointer underline underline-offset-2"
+    className="inline cursor-pointer underline underline-offset-2"
   >
     {chunks}
   </button>
@@ -121,7 +121,10 @@ function WindowsSteps() {
       <Steps>
         <Step>{t('run')}</Step>
         {BASECAMP_BUILDS_UNSIGNED ? (
-          <Step>{t.rich('smartScreen', { verify: verifyLink })}</Step>
+          <Step>
+            {/* One element, so the link stays inside the sentence. */}
+            <p>{t.rich('smartScreen', { verify: verifyLink })}</p>
+          </Step>
         ) : null}
         <Step>{t('next')}</Step>
       </Steps>
