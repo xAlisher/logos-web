@@ -14,6 +14,7 @@ import {
 } from '@/lib/basecamp-download-target'
 
 import { Command } from './command'
+import { openVerify } from './file-details'
 
 const MAC_APP = 'LogosBasecamp.app'
 const LINK = 'cursor-pointer underline underline-offset-2'
@@ -33,6 +34,17 @@ function Step({ children }: { children: ReactNode }) {
     </li>
   )
 }
+
+// "SHA-256" in a step's text: opens the verify section below the steps.
+const verifyLink = (chunks: ReactNode) => (
+  <button
+    type="button"
+    onClick={openVerify}
+    className="cursor-pointer underline underline-offset-2"
+  >
+    {chunks}
+  </button>
+)
 
 function Note({ children }: { children: ReactNode }) {
   return <p className="text-mono-s text-brand-dark-green/70">{children}</p>
@@ -90,7 +102,7 @@ function MacSteps() {
             <Command
               value={`chmod -R u+w ${MAC_APP} && xattr -cr ${MAC_APP} && open ${MAC_APP}`}
             />
-            <Note>{t('unsignedWhy')}</Note>
+            <Note>{t.rich('unsignedWhy', { verify: verifyLink })}</Note>
           </Step>
         ) : (
           <Step>{t('open')}</Step>
@@ -108,7 +120,9 @@ function WindowsSteps() {
     <>
       <Steps>
         <Step>{t('run')}</Step>
-        {BASECAMP_BUILDS_UNSIGNED ? <Step>{t('smartScreen')}</Step> : null}
+        {BASECAMP_BUILDS_UNSIGNED ? (
+          <Step>{t.rich('smartScreen', { verify: verifyLink })}</Step>
+        ) : null}
         <Step>{t('next')}</Step>
       </Steps>
       <p className="text-body-sans">

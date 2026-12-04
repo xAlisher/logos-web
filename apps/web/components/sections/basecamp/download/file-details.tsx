@@ -9,6 +9,16 @@ import {
 
 import { Command } from './command'
 
+export const VERIFY_ID = 'basecamp-verify'
+
+/** Opens the verify section and brings it into view (from a step's link). */
+export function openVerify(): void {
+  const details = document.getElementById(VERIFY_ID)
+  if (!(details instanceof HTMLDetailsElement)) return
+  details.open = true
+  details.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+
 /** One command per OS, from the install guide. */
 function verifyCommand(key: BasecampDownloadKey, fileName: string): string {
   switch (BASECAMP_DOWNLOAD_PLATFORM[key]) {
@@ -36,36 +46,33 @@ export function FileDetails({
   const platform = BASECAMP_DOWNLOAD_PLATFORM[selected]
 
   return (
-    <section className="flex flex-col gap-3 rounded border border-brand-dark-green/20 p-4 md:p-6">
-      <p className="font-mono text-[14px] leading-5 wrap-anywhere">
-        {fileName}
-      </p>
-      <p className="text-mono-s text-brand-dark-green/70">SHA-256</p>
-      <Command value={sha256} label="SHA-256" />
-      <details className="group">
-        <summary className="cursor-pointer text-body-sans underline underline-offset-2">
-          {t('verify')}
-        </summary>
-        <div className="mt-3 flex flex-col gap-3">
-          <p className="text-body-sans text-brand-dark-green/80">
-            {platform === 'linux'
-              ? t.rich('verifyLinux', {
-                  sums: (chunks) => (
-                    <a
-                      href={checksumsUrl}
-                      className="cursor-pointer underline underline-offset-2"
-                    >
-                      {chunks}
-                    </a>
-                  ),
-                })
-              : platform === 'macos'
-                ? t('verifyMacos')
-                : t('verifyWindows')}
-          </p>
-          <Command value={verifyCommand(selected, fileName)} />
-        </div>
-      </details>
-    </section>
+    <details id={VERIFY_ID} className="text-body-sans">
+      <summary className="cursor-pointer text-brand-dark-green/80 underline underline-offset-2">
+        {t('verify')}
+      </summary>
+      <div className="mt-3 flex flex-col gap-3">
+        <p className="text-mono-s text-brand-dark-green/70 wrap-anywhere">
+          {fileName} · SHA-256
+        </p>
+        <Command value={sha256} label="SHA-256" />
+        <p className="text-brand-dark-green/80">
+          {platform === 'linux'
+            ? t.rich('verifyLinux', {
+                sums: (chunks) => (
+                  <a
+                    href={checksumsUrl}
+                    className="cursor-pointer underline underline-offset-2"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })
+            : platform === 'macos'
+              ? t('verifyMacos')
+              : t('verifyWindows')}
+        </p>
+        <Command value={verifyCommand(selected, fileName)} />
+      </div>
+    </details>
   )
 }

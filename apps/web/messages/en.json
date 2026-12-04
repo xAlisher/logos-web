@@ -380,7 +380,7 @@
       "copy": "Copy",
       "copied": "Copied",
       "copyLabel": "Copy {what}",
-      "verify": "How to verify",
+      "verify": "Verify the download (SHA-256)",
       "verifyLinux": "Download <sums>SHA256SUMS.txt</sums> to the same folder, then run this. It prints the file name followed by OK.",
       "verifyMacos": "Run this in Terminal and check that it prints the SHA-256 above.",
       "verifyWindows": "Run this in PowerShell and check that Hash matches the SHA-256 above, ignoring letter case."
@@ -401,13 +401,13 @@
         "chip": "For Macs with Apple silicon (M1 or newer). There is no Intel build yet.",
         "unpack": "Double-click the download to unpack it, then drag LogosBasecamp.app into Applications.",
         "terminal": "Open Terminal and run:",
-        "unsignedWhy": "This build isn't signed by Apple yet, so macOS says it is damaged. It isn't: the command clears the download flag so macOS lets it open. Only run it on a file whose SHA-256 matched.",
+        "unsignedWhy": "This build isn't signed by Apple yet, so macOS says it is damaged. It isn't: the command clears the download flag so macOS lets it open. Only run it on a file whose <verify>SHA-256 matched</verify>.",
         "open": "Open Logos Basecamp from Applications.",
         "next": "Next time, open Logos Basecamp from Launchpad or the Dock."
       },
       "windows": {
         "run": "Open the installer you downloaded and follow its steps.",
-        "smartScreen": "If Windows says it protected your PC, choose More info, then Run anyway. The installer isn't signed yet.",
+        "smartScreen": "If Windows says it protected your PC, choose More info, then Run anyway. The installer isn't signed yet, so <verify>check its SHA-256</verify> first.",
         "next": "Open Logos Basecamp from the Start menu.",
         "wsl": "Most Basecamp apps need WSL2 on Windows for now. <guide>See the Windows section of the install guide</guide>."
       }

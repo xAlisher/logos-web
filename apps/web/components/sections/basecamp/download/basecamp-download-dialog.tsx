@@ -73,13 +73,14 @@ function Thanks({ file }: { file: BasecampDownloadKey }) {
           ),
         })}
       </p>
+
+      <InstallSteps selected={file} fileName={fileName} />
       <FileDetails
         selected={file}
         fileName={fileName}
         sha256={basecampRelease.sha256[file]}
         checksumsUrl={basecampRelease.checksumsUrl}
       />
-      <InstallSteps selected={file} fileName={fileName} />
     </>
   )
 }
