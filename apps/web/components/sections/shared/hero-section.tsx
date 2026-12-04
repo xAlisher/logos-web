@@ -48,7 +48,7 @@ interface HeroSectionViewProps {
 const MOBILE_CENTRING_BOX = 'h-[100svh] max-h-[700px] min-h-[560px]'
 
 const PRIMARY_CTA_CLASS =
-  'cursor-pointer bg-brand-off-white text-brand-dark-green transition-all hover:bg-transparent hover:text-brand-off-white'
+  'cursor-pointer bg-brand-off-white text-brand-dark-green transition-all hover:bg-accent-tan'
 
 const defaultBackground = (
   <video
