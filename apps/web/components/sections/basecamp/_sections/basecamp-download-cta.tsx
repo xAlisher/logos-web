@@ -22,8 +22,8 @@ interface BasecampDownloadCtaProps {
 }
 
 /**
- * "Download for <OS>": downloads the file for the visitor's OS, and the
- * download dialog opens with what to do next. Phones get a copy-link button.
+ * Install Basecamp: downloads the file for the visitor's OS, and the download
+ * dialog opens with what to do next. Phones get a copy-link button.
  */
 export function BasecampDownloadCta({
   cta,
@@ -51,14 +51,9 @@ export function BasecampDownloadCta({
     )
   }
 
-  const label =
-    client && client.platform !== 'unknown'
-      ? t('hero.downloadFor', { os: t(`os.${client.platform}`) })
-      : cta.label
-
   return (
     <Button {...link} className={className} data-umami-event-name={eventName}>
-      {label}
+      {cta.label}
     </Button>
   )
 }

@@ -29,7 +29,7 @@
       },
       "ctas": [
         {
-          "label": "Download Basecamp",
+          "label": "Install Basecamp",
           "href": "https://github.com/logos-co/logos-basecamp/releases/latest",
           "variant": "primary"
         },

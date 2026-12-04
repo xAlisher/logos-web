@@ -359,18 +359,12 @@
   },
   "basecampDownload": {
     "hero": {
-      "downloadFor": "Download for {os}",
       "version": "Version {version}",
       "releaseNotes": "Release notes",
       "otherPlatforms": "Other platforms",
       "desktopOnly": "Basecamp runs on desktop (Linux, macOS, Windows).",
       "copyLink": "Copy link",
       "copied": "Link copied"
-    },
-    "os": {
-      "linux": "Linux",
-      "macos": "macOS",
-      "windows": "Windows"
     },
     "eyebrow": "Logos Basecamp {version}",
     "startedHeading": "Your download should begin automatically.",

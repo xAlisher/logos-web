@@ -86,7 +86,7 @@ describe('HeroSectionView', () => {
           ...data,
           ctas: [
             {
-              label: 'Download Basecamp',
+              label: 'Install Basecamp',
               href: EXTERNAL_URLS.basecampRelease,
               variant: 'primary' as const,
             },
@@ -104,7 +104,7 @@ describe('HeroSectionView', () => {
     // Before the browser reports its OS, the button opens the release page.
     expect(html).toContain(`href="${EXTERNAL_URLS.basecampRelease}"`)
     expect(html).toContain(`href="${ROUTES.basecamp}#get-started"`)
-    expect(html).toContain('Download Basecamp')
+    expect(html).toContain('Install Basecamp')
     expect(html).toContain(`href="${ROUTES.basecamp}"`)
     expect(html).toContain(
       `{&quot;version&quot;:&quot;${basecampRelease.tag}&quot;}`
