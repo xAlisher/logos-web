@@ -26,6 +26,13 @@ export interface BasecampClient {
   readonly mobile: boolean
 }
 
+/**
+ * On phones an install link keeps its release-page fallback with this fragment
+ * added, and the download dialog answers it with the desktop-only notice. A
+ * fragment survives every link renderer (the nav overlay passes only hrefs).
+ */
+export const BASECAMP_DESKTOP_ONLY_HASH = 'basecamp-desktop-only'
+
 /** The four release files. */
 export const BASECAMP_DOWNLOAD_KEYS = [
   'linuxX64',

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 
 import {
+  BASECAMP_DESKTOP_ONLY_HASH,
   basecampDownloadKeyForUrl,
   detectBasecampClient,
   resolveBasecampDownloadTarget,
@@ -21,8 +22,6 @@ export interface BasecampInstallLinkProps {
   href: string
   target?: '_blank' | '_self'
   rel?: 'noopener noreferrer'
-  /** Phones: the download dialog shows the desktop-only notice instead. */
-  'data-basecamp-download'?: 'mobile'
 }
 
 interface UserAgentDataValues {
@@ -126,8 +125,12 @@ export function useBasecampInstallLink(
   }, [cta, purpose])
 
   if (target === null) return fallbackLinkProps
-  if (mobile)
-    return { ...fallbackLinkProps, 'data-basecamp-download': 'mobile' }
+  if (mobile) {
+    return {
+      ...fallbackLinkProps,
+      href: `${fallbackLinkProps.href}#${BASECAMP_DESKTOP_ONLY_HASH}`,
+    }
+  }
   // A release file downloads in place, and the download dialog opens over the page.
   if (basecampDownloadKeyForUrl(target))
     return { href: target, target: '_self' }

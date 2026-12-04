@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui'
 import basecampRelease from '@/lib/data/basecamp-release.snapshot.json' with { type: 'json' }
 import {
+  BASECAMP_DESKTOP_ONLY_HASH,
   basecampDownloadKeyForUrl,
   type BasecampDownloadKey,
 } from '@/lib/basecamp-download-target'
@@ -107,7 +108,7 @@ export function BasecampDownloadDialog() {
       }
       const link = (event.target as Element | null)?.closest?.('a[href]')
       if (!(link instanceof HTMLAnchorElement)) return
-      if (link.dataset.basecampDownload === 'mobile') {
+      if (link.hash === `#${BASECAMP_DESKTOP_ONLY_HASH}`) {
         event.preventDefault()
         setOpened('mobile')
         return
@@ -136,10 +137,12 @@ export function BasecampDownloadDialog() {
       onClick={(event) => {
         if (event.target === event.currentTarget) dialogRef.current?.close()
       }}
-      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[720px] overflow-y-auto rounded-xl bg-brand-off-white p-0 text-brand-dark-green backdrop:bg-brand-dark-green/60"
+      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[720px] overflow-hidden rounded-xl bg-brand-off-white p-0 text-brand-dark-green backdrop:bg-brand-dark-green/60"
     >
       {opened ? (
-        <div className="flex flex-col gap-6 p-5 md:p-8">
+        // The dialog clips to its rounded corners; this layer scrolls, so the
+        // scrollbar is clipped with them.
+        <div className="flex max-h-[calc(100dvh-32px)] flex-col gap-6 overflow-y-auto p-5 md:p-8">
           <div className="flex items-center justify-between gap-4">
             <p className="text-eyebrow text-brand-dark-green/70">
               {t('eyebrow', { version: basecampRelease.tag })}

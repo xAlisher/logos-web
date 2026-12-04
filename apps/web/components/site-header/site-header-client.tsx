@@ -23,6 +23,7 @@ import { BASECAMP_RELEASE_PAGE } from '@/app/[locale]/field-station/_content'
 import { IconMask } from '@/components/icons/icon-mask'
 import { ROUTES } from '@/constants/routes'
 import { Link, usePathname } from '@/i18n/navigation'
+import { isBasecampInstallCta } from '@/lib/basecamp-release-links'
 import { useBasecampInstallLink } from '@/lib/use-basecamp-install-link'
 import {
   DARK_HEADER_ZONE_SELECTOR,
@@ -94,7 +95,16 @@ export default function SiteHeaderClient({
   const normalizedPathname = pathname.replace(/\/$/, '') || ROUTES.home
   const isBasecamp = normalizedPathname === ROUTES.basecamp
   const isFieldStation = normalizedPathname === ROUTES.fieldStation
-  const usesBasecampDownloadCta = isBasecamp || isFieldStation
+  // Install Basecamp downloads for the visitor's OS on every page and opens the
+  // download dialog; a primary CTA with another label keeps its own link.
+  const usesBasecampDownloadCta =
+    isBasecamp ||
+    isFieldStation ||
+    (primaryCta !== undefined &&
+      isBasecampInstallCta({
+        label: primaryCta.label,
+        href: BASECAMP_RELEASE_PAGE,
+      }))
   const basecampLink = useBasecampInstallLink(
     {
       label: primaryCta?.label ?? '',
