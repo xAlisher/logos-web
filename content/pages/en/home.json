@@ -34,8 +34,8 @@
           "variant": "primary"
         },
         {
-          "label": "Learn more",
-          "href": "/basecamp",
+          "label": "Start Building",
+          "href": "/get-started",
           "variant": "secondary"
         }
       ]
