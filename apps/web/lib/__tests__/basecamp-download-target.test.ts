@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { EXTERNAL_URLS } from '@/constants/routes'
 import {
+  BASECAMP_WHICH_MAC_HASH,
   basecampDownloadKeyForUrl,
   detectBasecampClient,
   resolveBasecampDownloadKey,
@@ -42,15 +43,32 @@ describe('resolveBasecampDownloadTarget', () => {
     ).toBe(EXTERNAL_URLS.basecampMacArm64Download)
   })
 
-  it('offers the Apple silicon archive to Macs that report Intel, as Safari and Firefox do', () => {
-    expect(
-      resolveBasecampDownloadTarget({
-        platform: 'MacIntel',
-        preferredPlatform: 'macos',
-        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
-      })
-    ).toBe(EXTERNAL_URLS.basecampMacArm64Download)
-  })
+  it.each([
+    {
+      platform: 'MacIntel',
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+    },
+    {
+      architecture: 'x86',
+      bitness: '64',
+      platform: 'macOS',
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+    },
+    {
+      architecture: 'x86',
+      bitness: '64',
+      platform: 'Windows',
+      preferredPlatform: 'macos',
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+    },
+  ])(
+    'asks which Mac it is when the browser reports no Arm chip: %j',
+    (client) => {
+      expect(resolveBasecampDownloadTarget(client)).toBe(
+        `${EXTERNAL_URLS.basecampRelease}#${BASECAMP_WHICH_MAC_HASH}`
+      )
+    }
+  )
 
   it('selects the Windows x86_64 installer', () => {
     expect(

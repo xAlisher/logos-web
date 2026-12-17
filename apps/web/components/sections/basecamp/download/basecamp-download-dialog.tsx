@@ -7,6 +7,7 @@ import { Button } from '@/components/ui'
 import basecampRelease from '@/lib/data/basecamp-release.snapshot.json' with { type: 'json' }
 import {
   BASECAMP_DESKTOP_ONLY_HASH,
+  BASECAMP_WHICH_MAC_HASH,
   basecampDownloadKeyForUrl,
   type BasecampDownloadKey,
 } from '@/lib/basecamp-download-target'
@@ -15,8 +16,9 @@ import { useCopyToClipboard } from '@/lib/use-copy-to-clipboard'
 import { FileDetails } from './file-details'
 import { InstallSteps } from './install-steps'
 import { WhatsNew } from './whats-new'
+import { WhichMac } from './which-mac'
 
-type Opened = BasecampDownloadKey | 'mobile'
+type Opened = BasecampDownloadKey | 'mobile' | 'whichMac'
 
 const LINK = 'cursor-pointer underline underline-offset-2'
 const TITLE_ID = 'basecamp-download-title'
@@ -89,7 +91,8 @@ function Thanks({ file }: { file: BasecampDownloadKey }) {
 /**
  * Mounted once per page. Any link to a Basecamp release file downloads in
  * place and opens this dialog with what to do next; on phones, install links
- * open it with the desktop-only notice instead.
+ * open it with the desktop-only notice instead, and on a Mac whose chip is
+ * unknown it asks which Mac it is first.
  */
 export function BasecampDownloadDialog() {
   const t = useTranslations('basecampDownload')
@@ -111,6 +114,11 @@ export function BasecampDownloadDialog() {
       if (link.hash === `#${BASECAMP_DESKTOP_ONLY_HASH}`) {
         event.preventDefault()
         setOpened('mobile')
+        return
+      }
+      if (link.hash === `#${BASECAMP_WHICH_MAC_HASH}`) {
+        event.preventDefault()
+        setOpened('whichMac')
         return
       }
       const file = basecampDownloadKeyForUrl(link.href)
@@ -137,7 +145,7 @@ export function BasecampDownloadDialog() {
       onClick={(event) => {
         if (event.target === event.currentTarget) dialogRef.current?.close()
       }}
-      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[720px] overflow-hidden rounded-xl bg-brand-off-white p-0 text-brand-dark-green backdrop:bg-brand-dark-green/60"
+      className={`m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] ${opened === 'whichMac' ? 'max-w-[520px]' : 'max-w-[720px]'} overflow-hidden rounded-xl bg-brand-off-white p-0 text-brand-dark-green backdrop:bg-brand-dark-green/60`}
     >
       {opened ? (
         // The dialog clips to its rounded corners; this layer scrolls, so the
@@ -155,12 +163,18 @@ export function BasecampDownloadDialog() {
               {t('close')}
             </button>
           </div>
-          {opened === 'mobile' ? <DesktopOnly /> : <Thanks file={opened} />}
-          <WhatsNew
-            version={basecampRelease.tag}
-            items={basecampRelease.whatsNew}
-            notesUrl={basecampRelease.notesUrl}
-          />
+          {opened === 'whichMac' ? (
+            <WhichMac titleId={TITLE_ID} />
+          ) : (
+            <>
+              {opened === 'mobile' ? <DesktopOnly /> : <Thanks file={opened} />}
+              <WhatsNew
+                version={basecampRelease.tag}
+                items={basecampRelease.whatsNew}
+                notesUrl={basecampRelease.notesUrl}
+              />
+            </>
+          )}
         </div>
       ) : null}
     </dialog>

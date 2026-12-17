@@ -33,6 +33,12 @@ export interface BasecampClient {
  */
 export const BASECAMP_DESKTOP_ONLY_HASH = 'basecamp-desktop-only'
 
+/**
+ * A Mac's install link when its chip is unknown: the download dialog asks
+ * which Mac it is. Without the dialog, the link opens the release page.
+ */
+export const BASECAMP_WHICH_MAC_HASH = 'basecamp-which-mac'
+
 /** The four release files. */
 export const BASECAMP_DOWNLOAD_KEYS = [
   'linuxX64',
@@ -182,9 +188,14 @@ export function resolveBasecampDownloadTarget(
     return EXTERNAL_URLS.basecampWindowsBlockchainGuide
   }
 
-  // macOS has one build, and Safari and Firefox report every Mac as Intel.
+  // The only macOS build is for Apple silicon, and Safari and Firefox report
+  // every Mac as Intel: unless the browser reports an Arm chip, ask.
+  if (platform === 'macos' && architecture !== 'arm64') {
+    return `${EXTERNAL_URLS.basecampRelease}#${BASECAMP_WHICH_MAC_HASH}`
+  }
+
   const key =
     resolveBasecampDownloadKey(platform, architecture) ??
-    (otherMachine || platform === 'macos' ? DEFAULT_DOWNLOAD[platform] : null)
+    (otherMachine ? DEFAULT_DOWNLOAD[platform] : null)
   return key ? DOWNLOAD_URLS[key] : EXTERNAL_URLS.basecampRelease
 }

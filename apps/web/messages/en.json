@@ -392,7 +392,7 @@
         "viewScript": "View the script"
       },
       "macos": {
-        "chip": "For Macs with Apple silicon (M1 or newer). There is no Intel build yet.",
+        "chip": "Basecamp for Mac runs on Apple silicon (M1 or later).",
         "unpack": "Double-click the download to unpack it, then drag LogosBasecamp.app into Applications.",
         "terminal": "Open Terminal and run:",
         "unsignedWhy": "This build isn't signed by Apple yet, so macOS says it is damaged. It isn't: the command clears the download flag so macOS lets it open. Only run it on a file whose <verify>SHA-256 matched</verify>.",
@@ -410,6 +410,14 @@
       "heading": "What's new in {version}",
       "notes": "Full release notes",
       "guide": "Install guide"
+    },
+    "whichMac": {
+      "heading": "Which Mac do you have?",
+      "appleSilicon": "Apple silicon (M1 or later)",
+      "intel": "Intel",
+      "intelBody": "Basecamp doesn't run on Intel Macs yet.",
+      "allVersions": "View all versions",
+      "help": "To check, open the Apple menu and choose About This Mac. \"Chip: Apple M…\" means Apple silicon."
     },
     "close": "Close"
   }
