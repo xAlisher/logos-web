@@ -7,6 +7,7 @@ import type { Metadata, Viewport } from 'next'
 import { themeInitScript } from '@/lib/theme'
 import { fontVariables } from '@/app/fonts'
 import SiteShell from '@/components/site-shell'
+import { BasecampDownloadDialog } from '@/components/sections/basecamp/download/basecamp-download-dialog'
 import { routing } from '@/i18n/routing'
 import { faviconIcons } from '@/lib/favicon'
 
@@ -62,6 +63,7 @@ export default async function RootLayout({
         </head>
         <body>
           <SiteShell locale={locale}>{children}</SiteShell>
+          <BasecampDownloadDialog />
         </body>
       </html>
     </NextIntlClientProvider>

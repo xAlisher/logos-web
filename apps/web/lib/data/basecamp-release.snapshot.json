@@ -1,9 +1,23 @@
 {
   "tag": "0.4.0",
+  "publishedAt": "2026-12-01T00:16:19Z",
+  "notesUrl": "https://github.com/logos-co/logos-basecamp/releases/tag/0.4.0",
+  "whatsNew": [
+    "App backends can run as core modules.",
+    "Package Manager is built in.",
+    "Package trust."
+  ],
+  "checksumsUrl": "https://github.com/logos-co/logos-basecamp/releases/download/0.4.0/SHA256SUMS.txt",
   "downloads": {
     "linuxArm64": "https://github.com/logos-co/logos-basecamp/releases/download/0.4.0/logos-basecamp-aarch64.AppImage",
     "linuxX64": "https://github.com/logos-co/logos-basecamp/releases/download/0.4.0/logos-basecamp-x86_64.AppImage",
     "macArm64": "https://github.com/logos-co/logos-basecamp/releases/download/0.4.0/logos-basecamp-aarch64-unsigned.app.tar.gz",
     "windowsX64": "https://github.com/logos-co/logos-basecamp/releases/download/0.4.0/logos-basecamp-0.4.0-x86_64-setup.exe"
+  },
+  "sha256": {
+    "linuxArm64": "b475ad7e9a3fd26da0ac02b987d3a6c2053edd45d42cad99e890ebde560050f5",
+    "linuxX64": "df56b2420534f82ca76c597b808efced050c248e95aed6444ea4a7b642e06593",
+    "macArm64": "52fe821563fd319c7c583a542df7d4d5941b69c04d302adce32306959856ab44",
+    "windowsX64": "bee7012e944084a6172989200e7bfe1a13a89d5e31e84b22ef53b8d841f98f2c"
   }
 }

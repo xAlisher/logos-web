@@ -16,7 +16,7 @@ async function main(): Promise<void> {
   )
   await writeFileAtomic(outputPath, `${JSON.stringify(release, null, 2)}\n`)
   console.info(
-    `[sync-basecamp-release] refreshed all four downloads from ${release.tag}`
+    `[sync-basecamp-release] refreshed all four downloads and their checksums from ${release.tag}`
   )
 }
 

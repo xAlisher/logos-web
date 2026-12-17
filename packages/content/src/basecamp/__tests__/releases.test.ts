@@ -3,14 +3,36 @@ import { describe, it } from 'node:test'
 
 import {
   fetchBasecampReleaseDownloads,
+  parseBasecampChecksums,
   parseBasecampReleaseDownloads,
+  parseBasecampWhatsNew,
 } from '../releases'
+
+const releaseNotes = [
+  '## Download',
+  '',
+  '- **macOS** (Apple Silicon): unpack it first.',
+  '',
+  "## What's new",
+  '',
+  '- **App backends can run as core modules.** Each backend is its own process.',
+  '- **Package Manager is built in.** It ships with Basecamp.',
+  '- Plain items without a lead-in are skipped.',
+  '- **Package trust.** Signed packages show who published them.',
+  '- **Themes and a responsive layout.** Pick themes in Settings.',
+  '',
+  '## Known issues',
+  '',
+  "- **Packages aren't signed yet.** Expected for now.",
+].join('\n')
 
 function releaseWithAssets(tag: string, names: readonly string[]) {
   return {
     tag_name: tag,
     draft: false,
     prerelease: false,
+    published_at: '2026-12-01T00:16:19Z',
+    body: releaseNotes,
     assets: names.map((name) => ({
       name,
       browser_download_url: `https://github.com/logos-co/logos-basecamp/releases/download/${tag}/${name}`,
@@ -26,7 +48,33 @@ function releaseFixture(tag = '0.3.2', windowsSuffix = 'x86_64-setup.exe') {
     `LogosBasecamp-Desktop-v${tag}-f2fae6-x86_64.AppImage`,
     `LogosBasecamp-Desktop-v${tag}-f2fae6-aarch64.dmg`,
     `LogosBasecamp-Desktop-v${tag}-f2fae6-${windowsSuffix}`,
+    'SHA256SUMS.txt',
   ])
+}
+
+const hashFor = (name: string) =>
+  Array.from(name)
+    .reduce((sum, char) => sum + char.charCodeAt(0), 0)
+    .toString(16)
+    .padStart(64, 'a')
+
+function checksumsFor(release: ReturnType<typeof releaseWithAssets>): string {
+  return release.assets
+    .filter((asset) => asset.name !== 'SHA256SUMS.txt')
+    .map((asset) => `${hashFor(asset.name)}  ${asset.name}`)
+    .join('\n')
+}
+
+function releaseFetcher(
+  release: ReturnType<typeof releaseWithAssets>,
+  check: (input: unknown, init?: RequestInit) => void = () => {}
+): typeof fetch {
+  return async (input, init) => {
+    check(input, init)
+    return String(input).endsWith('/SHA256SUMS.txt')
+      ? new Response(checksumsFor(release))
+      : Response.json(release)
+  }
 }
 
 const currentReleaseAssets = [
@@ -44,18 +92,25 @@ describe('Basecamp release downloads', () => {
     assert.equal(result.tag, '0.3.2')
     assert.deepEqual(
       Object.values(result.downloads),
-      release.assets.map((asset) => asset.browser_download_url)
+      release.assets.slice(0, 4).map((asset) => asset.browser_download_url)
     )
   })
 
   it('uses the 0.4.0 download for each platform, including the macOS archive', () => {
     const release = releaseWithAssets('0.4.0', currentReleaseAssets)
-    const [linuxArm64, linuxX64, macArm64, windowsX64] = release.assets.map(
-      (asset) => asset.browser_download_url
-    )
+    const [linuxArm64, linuxX64, macArm64, windowsX64, checksumsUrl] =
+      release.assets.map((asset) => asset.browser_download_url)
 
     assert.deepEqual(parseBasecampReleaseDownloads(release), {
       tag: '0.4.0',
+      publishedAt: '2026-12-01T00:16:19Z',
+      notesUrl: 'https://github.com/logos-co/logos-basecamp/releases/tag/0.4.0',
+      whatsNew: [
+        'App backends can run as core modules.',
+        'Package Manager is built in.',
+        'Package trust.',
+      ],
+      checksumsUrl,
       downloads: { linuxArm64, linuxX64, macArm64, windowsX64 },
     })
   })
@@ -161,32 +216,34 @@ describe('Basecamp release downloads', () => {
   })
 
   it('queries latest without caching and can authenticate only the build request', async () => {
-    const fetcher: typeof fetch = async (input, init) => {
-      assert.equal(
-        input,
-        'https://api.github.com/repos/logos-co/logos-basecamp/releases/latest'
-      )
+    const requests: string[] = []
+    const fetcher = releaseFetcher(releaseFixture(), (input, init) => {
+      requests.push(String(input))
       assert.equal(init?.cache, 'no-store')
+      assert.ok(init?.signal)
       assert.equal(
         new Headers(init?.headers).get('Authorization'),
-        'Bearer test-token'
+        String(input).startsWith('https://api.github.com/')
+          ? 'Bearer test-token'
+          : null
       )
-      assert.ok(init?.signal)
-      return Response.json(releaseFixture())
-    }
+    })
     const result = await fetchBasecampReleaseDownloads({
       token: 'test-token',
       fetcher,
     })
+    assert.deepEqual(requests, [
+      'https://api.github.com/repos/logos-co/logos-basecamp/releases/latest',
+      'https://github.com/logos-co/logos-basecamp/releases/download/0.3.2/SHA256SUMS.txt',
+    ])
     assert.equal(result.tag, '0.3.2')
     assert.ok(!JSON.stringify(result).includes('test-token'))
   })
 
   it('supports unauthenticated public release queries', async () => {
-    const fetcher: typeof fetch = async (_input, init) => {
+    const fetcher = releaseFetcher(releaseFixture(), (_input, init) => {
       assert.equal(new Headers(init?.headers).get('Authorization'), null)
-      return Response.json(releaseFixture())
-    }
+    })
     assert.equal(
       (await fetchBasecampReleaseDownloads({ fetcher })).tag,
       '0.3.2'
@@ -206,6 +263,88 @@ describe('Basecamp release downloads', () => {
     await assert.rejects(
       fetchBasecampReleaseDownloads({ fetcher: unavailable }),
       /network unavailable/
+    )
+  })
+
+  it("keeps only the bold lead-ins of the first three What's new items", () => {
+    assert.deepEqual(parseBasecampWhatsNew(releaseNotes), [
+      'App backends can run as core modules.',
+      'Package Manager is built in.',
+      'Package trust.',
+    ])
+    assert.deepEqual(
+      parseBasecampWhatsNew('## What’s new\r\n\r\n- **Fixes:** a crash\r\n'),
+      ['Fixes']
+    )
+    assert.deepEqual(parseBasecampWhatsNew('## Download\n\n- **Linux**'), [])
+  })
+
+  it('rejects a release without SHA256SUMS.txt', () => {
+    const release = releaseFixture()
+    assert.throws(
+      () =>
+        parseBasecampReleaseDownloads({
+          ...release,
+          assets: release.assets.filter(
+            (asset) => asset.name !== 'SHA256SUMS.txt'
+          ),
+        }),
+      /must publish SHA256SUMS\.txt/
+    )
+  })
+
+  it('reads one SHA-256 per download from SHA256SUMS.txt', () => {
+    const release = releaseWithAssets('0.4.0', currentReleaseAssets)
+    const { downloads } = parseBasecampReleaseDownloads(release)
+    assert.deepEqual(
+      parseBasecampChecksums(
+        `${checksumsFor(release).replace(/^\w+/gm, (hash) => hash.toUpperCase())}\nnot a checksum line\n`,
+        downloads
+      ),
+      {
+        linuxArm64: hashFor('logos-basecamp-aarch64.AppImage'),
+        linuxX64: hashFor('logos-basecamp-x86_64.AppImage'),
+        macArm64: hashFor('logos-basecamp-aarch64-unsigned.app.tar.gz'),
+        windowsX64: hashFor('logos-basecamp-0.4.0-x86_64-setup.exe'),
+      }
+    )
+  })
+
+  it('rejects SHA256SUMS.txt that misses or repeats a download', () => {
+    const release = releaseWithAssets('0.4.0', currentReleaseAssets)
+    const { downloads } = parseBasecampReleaseDownloads(release)
+    const [first, ...rest] = checksumsFor(release).split('\n')
+    assert.throws(
+      () => parseBasecampChecksums(rest.join('\n'), downloads),
+      /logos-basecamp-aarch64\.AppImage; found 0/
+    )
+    assert.throws(
+      () =>
+        parseBasecampChecksums(
+          [first, first!.replace(/^./, '0'), ...rest].join('\n'),
+          downloads
+        ),
+      /logos-basecamp-aarch64\.AppImage; found 2/
+    )
+  })
+
+  it('returns the checksums with the downloads and fails when they cannot be fetched', async () => {
+    const release = releaseWithAssets('0.4.0', currentReleaseAssets)
+    const result = await fetchBasecampReleaseDownloads({
+      fetcher: releaseFetcher(release),
+    })
+    assert.equal(
+      result.sha256.linuxX64,
+      hashFor('logos-basecamp-x86_64.AppImage')
+    )
+
+    const missingChecksums: typeof fetch = async (input) =>
+      String(input).endsWith('/SHA256SUMS.txt')
+        ? new Response(null, { status: 404 })
+        : Response.json(release)
+    await assert.rejects(
+      fetchBasecampReleaseDownloads({ fetcher: missingChecksums }),
+      /SHA256SUMS\.txt: HTTP 404/
     )
   })
 })

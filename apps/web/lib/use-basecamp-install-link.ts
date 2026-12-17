@@ -3,7 +3,12 @@
 import { useEffect, useState } from 'react'
 
 import {
+  BASECAMP_DESKTOP_ONLY_HASH,
+  basecampDownloadKeyForUrl,
+  detectBasecampClient,
   resolveBasecampDownloadTarget,
+  type BasecampClient,
+  type BasecampClientPlatform,
   type BasecampInstallationPurpose,
 } from '@/lib/basecamp-download-target'
 import {
@@ -11,8 +16,13 @@ import {
   resolveBasecampInstallCtaLinkProps,
   resolveBasecampInstallPreferredPlatform,
   type InstallCtaLike,
-  type BasecampInstallCtaLinkProps,
 } from '@/lib/basecamp-release-links'
+
+export interface BasecampInstallLinkProps {
+  href: string
+  target?: '_blank' | '_self'
+  rel?: 'noopener noreferrer'
+}
 
 interface UserAgentDataValues {
   architecture?: string
@@ -21,6 +31,7 @@ interface UserAgentDataValues {
 }
 
 interface UserAgentData {
+  mobile?: boolean
   platform?: string
   getHighEntropyValues?: (
     hints: ReadonlyArray<'architecture' | 'bitness' | 'platform'>
@@ -31,9 +42,9 @@ interface NavigatorWithUserAgentData extends Navigator {
   userAgentData?: UserAgentData
 }
 
-async function getClientPlatform(): Promise<UserAgentDataValues> {
-  const userAgentData = (navigator as NavigatorWithUserAgentData).userAgentData
-
+async function getHighEntropyValues(
+  userAgentData: UserAgentData | undefined
+): Promise<UserAgentDataValues> {
   if (!userAgentData?.getHighEntropyValues) {
     return { platform: userAgentData?.platform }
   }
@@ -49,12 +60,42 @@ async function getClientPlatform(): Promise<UserAgentDataValues> {
   }
 }
 
+async function getClientPlatform(): Promise<BasecampClientPlatform> {
+  const userAgentData = (navigator as NavigatorWithUserAgentData).userAgentData
+  const values = await getHighEntropyValues(userAgentData)
+  return {
+    ...values,
+    platform: values.platform ?? navigator.platform,
+    userAgent: navigator.userAgent,
+    mobile: userAgentData?.mobile,
+    maxTouchPoints: navigator.maxTouchPoints,
+  }
+}
+
+/** The visitor's OS and architecture, or `null` until the browser answers. */
+export function useBasecampClient(): BasecampClient | null {
+  const [client, setClient] = useState<BasecampClient | null>(null)
+
+  useEffect(() => {
+    let isCancelled = false
+    void getClientPlatform().then((platform) => {
+      if (!isCancelled) setClient(detectBasecampClient(platform))
+    })
+    return () => {
+      isCancelled = true
+    }
+  }, [])
+
+  return client
+}
+
 export function useBasecampInstallLink(
   cta: InstallCtaLike,
   purpose?: BasecampInstallationPurpose
-): BasecampInstallCtaLinkProps {
+): BasecampInstallLinkProps {
   const fallbackLinkProps = resolveBasecampInstallCtaLinkProps(cta)
-  const [href, setHref] = useState(fallbackLinkProps.href)
+  const [target, setTarget] = useState<string | null>(null)
+  const [mobile, setMobile] = useState(false)
 
   useEffect(() => {
     // Install CTAs must retain platform detection even when content marks the
@@ -64,16 +105,16 @@ export function useBasecampInstallLink(
     let isCancelled = false
 
     async function resolveDownload(): Promise<void> {
-      const clientPlatform = await getClientPlatform()
+      const client = await getClientPlatform()
       const target = resolveBasecampDownloadTarget({
-        ...clientPlatform,
-        platform: clientPlatform.platform ?? navigator.platform,
+        ...client,
         preferredPlatform: resolveBasecampInstallPreferredPlatform(cta),
-        userAgent: navigator.userAgent,
         purpose,
       })
 
-      if (!isCancelled) setHref(target)
+      if (isCancelled) return
+      setTarget(target)
+      setMobile(detectBasecampClient(client).mobile)
     }
 
     void resolveDownload()
@@ -83,5 +124,15 @@ export function useBasecampInstallLink(
     }
   }, [cta, purpose])
 
-  return { ...fallbackLinkProps, href }
+  if (target === null) return fallbackLinkProps
+  if (mobile) {
+    return {
+      ...fallbackLinkProps,
+      href: `${fallbackLinkProps.href}#${BASECAMP_DESKTOP_ONLY_HASH}`,
+    }
+  }
+  // A release file downloads in place, and the download dialog opens over the page.
+  if (basecampDownloadKeyForUrl(target))
+    return { href: target, target: '_self' }
+  return { ...fallbackLinkProps, href: target }
 }
